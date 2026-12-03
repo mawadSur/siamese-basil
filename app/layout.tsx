@@ -3,6 +3,7 @@ import '@fontsource-variable/dm-sans';
 import '@fontsource-variable/fraunces';
 import '@fontsource-variable/fraunces/wght-italic.css';
 import './globals.css';
+import './commerce.css';
 import { CartProvider } from '@/components/cart';
 import { SiteHeader } from '@/components/site-header';
 import { SiteFooter } from '@/components/site';
