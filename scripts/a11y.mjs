@@ -24,13 +24,19 @@ async function audit(page, label) {
 }
 
 const browser = await chromium.launch({ executablePath, args: ['--no-sandbox'] });
-const pages = ['/', '/story', '/menu', '/visit', '/order'];
+const pages = ['/', '/story', '/menu', '/visit', '/order', '/order/confirmation'];
+const catalog = JSON.parse(await readFile(path.join(root, 'data/menu.json'), 'utf8'));
+const padThai = catalog.find((dish) => dish.id === '242');
+const checkoutCart = [{ id: padThai.id, options: padThai.options.map((group) => group.defaultId), quantity: 1, note: '' }];
 
 for (const [name, viewport] of [['desktop', { width: 1440, height: 900 }], ['mobile', { width: 390, height: 844 }]]) {
   const context = await browser.newContext({ viewport, deviceScaleFactor: 1 });
   for (const url of pages) {
     const page = await context.newPage();
+    if (url === '/order') await page.addInitScript((cart) => localStorage.setItem('siamese-basil-cart-v1', JSON.stringify(cart)), checkoutCart);
     await page.goto(`${base}${url}`, { waitUntil: 'load' });
+    if (url === '/order') await page.getByRole('heading', { name: 'Pickup details' }).waitFor();
+    if (url === '/order/confirmation') await page.getByRole('heading', { name: 'Payment not confirmed' }).waitFor();
     const count = await audit(page, `${name} ${url}`);
     console.log(`${name.padEnd(7)} ${url.padEnd(8)} ${count ? `${count} violation(s)` : 'clean'}`);
     await page.close();

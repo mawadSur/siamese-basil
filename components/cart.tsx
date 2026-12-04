@@ -10,14 +10,15 @@ let lastRaw: string | null = null;
 let lastLines = empty;
 const listeners = new Set<() => void>();
 function snapshot() {
-  try {
-    const value = localStorage.getItem(storageKey);
-    if (value !== lastRaw) {
-      lastRaw = value;
+  let value: string | null;
+  try { value = localStorage.getItem(storageKey); } catch { return lastLines; }
+  if (value !== lastRaw) {
+    lastRaw = value;
+    try {
       const parsed: unknown = value ? JSON.parse(value) : [];
-      lastLines = Array.isArray(parsed) ? parsed.filter((line) => line && typeof line.id === 'string' && Array.isArray(line.options) && typeof line.note === 'string' && line.note.length <= 200 && Number.isInteger(line.quantity) && line.quantity > 0 && line.quantity <= 20 && resolveLine(line)) : empty;
-    }
-  } catch { /* Use the in-memory cart if storage is unavailable. */ }
+      lastLines = Array.isArray(parsed) ? parsed.filter((line) => line && typeof line.id === 'string' && Array.isArray(line.options) && line.options.every((id: unknown) => typeof id === 'string') && typeof line.note === 'string' && line.note.length <= 200 && Number.isInteger(line.quantity) && line.quantity > 0 && line.quantity <= 20 && resolveLine(line)) : empty;
+    } catch { lastLines = empty; }
+  }
   return lastLines;
 }
 function store(items: CartLine[]) {
@@ -31,10 +32,18 @@ function subscribe(fn: () => void) {
   return () => { listeners.delete(fn); window.removeEventListener('storage',fn); };
 }
 
-const CartContext = createContext<{ items: CartLine[]; count: number; add: (line: CartLine) => void; change: (key: string, quantity: number) => void; clear: () => void; open: () => void; close: () => void } | null>(null);
+const serverCart = { items: empty, ready: false };
+let clientCart = { items: empty, ready: true };
+function cartSnapshot() {
+  const items = snapshot();
+  if (items !== clientCart.items) clientCart = { items, ready: true };
+  return clientCart;
+}
+
+const CartContext = createContext<{ items: CartLine[]; ready: boolean; count: number; add: (line: CartLine) => void; change: (key: string, quantity: number) => void; clear: () => void; open: () => void; close: () => void } | null>(null);
 export function useCart() { const cart = useContext(CartContext); if (!cart) throw new Error('Cart unavailable'); return cart; }
 export function CartProvider({ children }: { children: ReactNode }) {
-  const items = useSyncExternalStore(subscribe, snapshot, () => empty);
+  const { items, ready } = useSyncExternalStore(subscribe, cartSnapshot, () => serverCart);
   const [shown, setShown] = useState(false);
   const count = items.reduce((sum, item) => sum + item.quantity, 0);
   const add = (line: CartLine) => {
@@ -45,7 +54,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
     setShown(true);
   };
   const change = (key: string, quantity: number) => store(snapshot().flatMap((line) => lineKey(line) !== key ? [line] : quantity < 1 ? [] : [{ ...line, quantity: Math.min(20,quantity) }]));
-  return <CartContext.Provider value={{ items, count, add, change, clear: () => store([]), open: () => setShown(true), close: () => setShown(false) }}>{children}<CartDrawer shown={shown}/></CartContext.Provider>;
+  return <CartContext.Provider value={{ items, ready, count, add, change, clear: () => store([]), open: () => setShown(true), close: () => setShown(false) }}>{children}<CartDrawer shown={shown}/></CartContext.Provider>;
 }
 
 export function CartLines() {

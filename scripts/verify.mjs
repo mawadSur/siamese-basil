@@ -112,7 +112,28 @@ for (const [label, options] of [['reduced', { reducedMotion: 'reduce' }], ['no-j
   await context.close();
 }
 
-// 4. Ordering flow end to end in fallback mode, driven by keyboard where practical.
+// 4. Empty and invalid storage: no checkout flash, no confirmation redirect.
+for (const [label, raw] of [['empty cart', null], ['invalid cart', '{not-json']]) {
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  watch(page, label);
+  await page.addInitScript((raw) => {
+    if (raw !== null) localStorage.setItem('siamese-basil-cart-v1', raw);
+    window.sawCheckout = false;
+    new MutationObserver(() => {
+      if (location.pathname === '/order' && document.querySelector('main .page-head, main .checkout-confirmation, main .checkout')) window.sawCheckout = true;
+    }).observe(document, { childList: true, subtree: true });
+  }, raw);
+  await page.goto(`${base}/order`);
+  await page.waitForURL(`${base}/menu`);
+  if (await page.evaluate(() => window.sawCheckout)) problems.push(`${label}: checkout flashed before redirect`);
+  await page.goto(`${base}/order/confirmation`);
+  await page.getByRole('heading', { name: 'Payment not confirmed' }).waitFor();
+  if (new URL(page.url()).pathname !== '/order/confirmation') problems.push(`${label}: independent confirmation redirected`);
+  await context.close();
+}
+
+// 5. Ordering flow end to end in fallback mode, driven by keyboard where practical.
 const shop = await browser.newContext({ viewport: { width: 1280, height: 900 } });
 const menu = await visit(shop, 'order flow', '/menu');
 const addButton = menu.getByRole('button', { name: /^Add Pad Thai Noodles$/i });
@@ -144,10 +165,18 @@ const reference = await order.evaluate(() => document.querySelector('.checkout-c
 if (!/^SB-/.test(reference)) problems.push(`order flow: confirmation reference is ${reference}`);
 const focused = await order.evaluate(() => document.activeElement?.tagName + ':' + (document.activeElement?.textContent ?? '').slice(0, 24));
 if (!/^H2/.test(focused)) problems.push(`order flow: focus after submit is ${focused}`);
+if (new URL(order.url()).pathname !== '/order' || await order.evaluate(() => JSON.parse(localStorage.getItem('siamese-basil-cart-v1')).length !== 0)) problems.push('order flow: confirmation did not survive clearing the cart');
 await order.screenshot({ path: path.join(shots, 'order-confirmation.png') });
 await order.close();
+await menu.getByRole('button', { name: /^Add Pad Thai Noodles$/i }).click();
+await menu.getByRole('button', { name: /add to bag/i }).click();
+await menu.getByRole('link', { name: 'Continue to checkout' }).click();
+await menu.getByRole('heading', { name: 'Pickup details' }).waitFor();
+await menu.getByRole('button', { name: 'Remove', exact: true }).click();
+await menu.waitForURL(`${base}/menu`);
+await shop.close();
 
-// 5. Render the Open Graph card.
+// 6. Render the Open Graph card.
 const og = await browser.newContext({ viewport: { width: 1200, height: 630 }, deviceScaleFactor: 1 });
 const card = await og.newPage();
 await card.goto(`file://${path.join(root, 'scripts/og-card.html')}`, { waitUntil: 'load' });

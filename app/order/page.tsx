@@ -9,5 +9,5 @@ export const dynamic = 'force-dynamic';
 export default function OrderPage() {
   let stripeTest = false;
   try { stripeTest = Boolean(readStripeTestKey(process.env.STRIPE_SECRET_KEY) && process.env.NEXT_PUBLIC_SITE_URL); } catch { stripeTest = false; }
-  return <><PageHead label="Order online / Pickup" title="Pickup order." detail="Review your bag, choose a pickup time, and submit the order."/><Checkout stripeTest={stripeTest}/></>;
+  return <Checkout stripeTest={stripeTest}><PageHead label="Order online / Pickup" title="Pickup order." detail="Review your bag, choose a pickup time, and submit the order."/></Checkout>;
 }
