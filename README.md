@@ -5,11 +5,12 @@ Norcross Tucker Rd, Ste G, Norcross, GA 30093 — (770) 242-4015.
 
 Next.js (App Router) · TypeScript · Tailwind v4 · GSAP ScrollTrigger.
 
-The homepage is a single scroll-driven sequence: one hand-drawn SVG knife
-is pinned and travels down the page, slicing a lime, mango, chili,
-lemongrass and coconut at the five section boundaries. Under
-`prefers-reduced-motion` the pinning is dropped entirely and the knife
-becomes a static divider — same content, same reading order, no motion.
+The homepage is a stack of six chapters. ScrollTrigger scrubs a hand-drawn
+SVG knife across each pinned chapter; two clipped halves part to reveal
+what's underneath, with a small ingredient cut as an accent. The visual
+duplicate is inert and hidden from assistive technology. With reduced
+motion, no JavaScript, or too little viewport space, the same chapters
+read in normal document order with static dividers.
 
 ## Before you read further
 

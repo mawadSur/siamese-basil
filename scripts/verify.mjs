@@ -18,7 +18,12 @@ const browser = await chromium.launch({ executablePath, args: ['--no-sandbox'] }
 function watch(page, label) {
   page.on('console', (msg) => { if (msg.type() === 'error') problems.push(`${label}: console ${msg.text()}`); });
   page.on('pageerror', (error) => problems.push(`${label}: pageerror ${error.message}`));
-  page.on('requestfailed', (request) => problems.push(`${label}: request failed ${request.url()}`));
+  page.on('requestfailed', (request) => {
+    // Chromium cancels speculative preloads when a context closes or JS is disabled.
+    const error = request.failure()?.errorText;
+    const scriptBlockedByTest = label === 'no-js /' && error === 'csp' && /\/_next\/static\/chunks\/[^?]+\.js$/.test(request.url());
+    if (error !== 'net::ERR_ABORTED' && !scriptBlockedByTest) problems.push(`${label}: ${error} ${request.url()}`);
+  });
 }
 
 async function visit(context, label, url, { scroll = false, shot } = {}) {
@@ -44,21 +49,38 @@ const home = await visit(desktop, 'desktop /', '/', { scroll: true, shot: 'deskt
 await home.evaluate(() => window.scrollTo(0, 0));
 await home.waitForTimeout(500);
 await home.screenshot({ path: path.join(shots, 'desktop-home-hero.png') });
-const knifeMoved = await home.evaluate(async () => {
-  const blade = document.querySelector('.knife-traveler');
-  if (!blade) return 'missing .knife-traveler';
-  const before = blade.getBoundingClientRect();
-  window.scrollTo(0, window.innerHeight * 2.2);
-  await new Promise((r) => setTimeout(r, 900));
-  const after = blade.getBoundingClientRect();
-  return Math.abs(after.top - before.top) > 20 || Math.abs(after.left - before.left) > 20 ? 'ok' : 'knife did not travel on scroll';
-});
-if (knifeMoved !== 'ok') problems.push(`desktop /: ${knifeMoved}`);
-const skip = await home.evaluate(() => {
-  const link = [...document.querySelectorAll('a')].find((a) => /skip animation/i.test(a.textContent ?? ''));
-  return link ? link.getAttribute('href') : 'missing';
-});
-if (skip !== '#menu-preview') problems.push(`desktop /: skip-animation link href is ${skip}`);
+async function verifySplit(page, label) {
+  await page.locator('.knife-story[data-split="on"]').waitFor();
+  const seek = async (fraction) => {
+    await page.evaluate((fraction) => {
+      const rail = document.querySelector('.split-rail');
+      const stack = document.querySelector('.split-stack');
+      window.scrollTo(0, scrollY + stack.getBoundingClientRect().top + rail.clientHeight * fraction);
+    }, fraction);
+    await page.waitForTimeout(450);
+  };
+  const blade = page.locator('.knife-traveler');
+  await seek(.38);
+  const before = await blade.boundingBox();
+  await seek(.67);
+  const after = await blade.boundingBox();
+  if (!before || !after || Math.abs(after.x - before.x) < 20) problems.push(`${label}: knife did not travel`);
+  const split = await page.locator('.split-panel[data-cutting]').evaluate((panel) => {
+    const [top, bottom] = panel.querySelectorAll('.panel-face');
+    return getComputedStyle(top).clipPath.startsWith('polygon') && getComputedStyle(bottom).clipPath.startsWith('polygon') &&
+      new DOMMatrix(getComputedStyle(top).transform).f < 0 && new DOMMatrix(getComputedStyle(bottom).transform).f > 0 &&
+      bottom.inert && bottom.getAttribute('aria-hidden') === 'true';
+  });
+  if (!split) problems.push(`${label}: missing opposing clipped faces or inert duplicate`);
+  await page.screenshot({ path: path.join(shots, `${label}-cut.png`) });
+  await seek(1.01);
+  if (await page.locator('.split-panel[data-past]').count() !== 1) problems.push(`${label}: the next chapter was not revealed`);
+  await seek(0);
+  if (await page.locator('.split-panel[data-past]').count()) problems.push(`${label}: the chapter did not reassemble`);
+  await page.getByRole('link', { name: /skip animation/i }).click();
+  if (!await page.locator('#menu-preview').evaluate((el) => el === document.activeElement)) problems.push(`${label}: skip link did not focus the preview`);
+}
+await verifySplit(home, 'desktop');
 await home.close();
 for (const [url, shot] of [['/story', 'desktop-story.png'], ['/menu', 'desktop-menu.png'], ['/visit', 'desktop-visit.png'], ['/order', 'desktop-order.png']]) {
   const page = await visit(desktop, `desktop ${url}`, url, { shot });
@@ -70,24 +92,25 @@ const mobile = await browser.newContext({ viewport: { width: 390, height: 844 },
 const mhome = await visit(mobile, 'mobile /', '/', { scroll: true, shot: 'mobile-home-end.png' });
 const overflow = await mhome.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
 if (overflow > 1) problems.push(`mobile /: horizontal overflow of ${overflow}px`);
+await verifySplit(mhome, 'mobile');
 await mhome.close();
 const mmenu = await visit(mobile, 'mobile /menu', '/menu', { shot: 'mobile-menu.png' });
 await mmenu.close();
 
-// 3. Reduced motion: no pinning, static divider knives visible.
-const reduced = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' });
-const rhome = await visit(reduced, 'reduced /', '/', { scroll: true, shot: 'reduced-home.png' });
-const fallback = await rhome.evaluate(() => {
-  const pin = document.querySelector('.knife-pin');
-  const statics = [...document.querySelectorAll('.cut-static')];
-  const pinned = pin ? getComputedStyle(pin).display !== 'none' : false;
-  const shown = statics.filter((node) => getComputedStyle(node).display !== 'none').length;
-  return { pinned, statics: statics.length, shown, pinSpacer: Boolean(document.querySelector('.pin-spacer')) };
-});
-if (fallback.pinned) problems.push('reduced /: .knife-pin is still displayed');
-if (fallback.shown !== fallback.statics || !fallback.statics) problems.push(`reduced /: ${fallback.shown}/${fallback.statics} static knives visible`);
-if (fallback.pinSpacer) problems.push('reduced /: ScrollTrigger pin spacer present');
-await rhome.close();
+// 3. Reduced motion and no JavaScript: all chapters in normal reading order.
+for (const [label, options] of [['reduced', { reducedMotion: 'reduce' }], ['no-js', { javaScriptEnabled: false }]]) {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, ...options });
+  const page = await visit(context, `${label} /`, '/');
+  const stacked = await page.locator('.split-rail').evaluate((rail) => {
+    const sections = [...rail.querySelectorAll('.split-panel')];
+    return !rail.closest('[data-split]') && getComputedStyle(rail).position !== 'sticky' &&
+      sections.length === 6 && sections.every((section, i) => !i || section.offsetTop > sections[i - 1].offsetTop);
+  });
+  if (!stacked) problems.push(`${label} /: chapters not in normal flow`);
+  await page.getByRole('link', { name: /skip animation/i }).click();
+  if (!page.url().endsWith('#menu-preview')) problems.push(`${label} /: native skip link did not work`);
+  await context.close();
+}
 
 // 4. Ordering flow end to end in fallback mode, driven by keyboard where practical.
 const shop = await browser.newContext({ viewport: { width: 1280, height: 900 } });
