@@ -1,8 +1,8 @@
-// Local-only QA driver: screenshots the running dev server, collects console errors,
+// Local-only QA driver: screenshots the running production server, collects console errors,
 // checks the reduced-motion fallback, walks the ordering flow, and renders public/og.png.
 // Usage: node scripts/verify.mjs [baseUrl]
 import { chromium } from '../.local/browser/node_modules/playwright-core/index.mjs';
-import { mkdir } from 'node:fs/promises';
+import { mkdir, readFile, readdir } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 
@@ -12,8 +12,28 @@ const shots = path.join(root, '.local/shots');
 const executablePath = path.join(process.env.HOME, '.cache/ms-playwright/chromium-1255/chrome-linux64/chrome');
 const problems = [];
 
+const catalog = JSON.parse(await readFile(path.join(root, 'data/menu.json'), 'utf8'));
+const photos = JSON.parse(await readFile(path.join(root, 'data/menu-photos.json'), 'utf8'));
+const dishIds = new Set(catalog.map(({ id }) => id));
+const missingPhotos = catalog.filter(({ id }) => !Object.hasOwn(photos, id)).map(({ name }) => name);
+const menuFiles = await readdir(path.join(root, 'public/images/menu'));
+const mappedFiles = new Set(Object.values(photos).map(({ src }) => path.posix.basename(src)));
+if (missingPhotos.join(', ') !== 'Lipton Sweet Tea' || Object.keys(photos).length !== 53 || mappedFiles.size !== 51 || menuFiles.length !== mappedFiles.size || menuFiles.some((file) => !mappedFiles.has(file))) {
+  problems.push(`menu photos: unexpected coverage; omitted entries: ${missingPhotos.join(', ')}`);
+}
+for (const [id, { src, source }] of Object.entries(photos)) {
+  if (!dishIds.has(id) || !/^\/images\/menu\/\d+\.webp$/.test(src) || !source.startsWith(`https://sb.thepos.online/web/image/product.template/${id}/image_512/`)) {
+    problems.push(`menu photos: invalid mapping for ${id}`);
+    continue;
+  }
+  const bytes = await readFile(path.join(root, 'public', src.slice(1)));
+  if (bytes.toString('latin1', 0, 4) !== 'RIFF' || bytes.toString('latin1', 8, 12) !== 'WEBP') problems.push(`menu photos: ${src} is not a WebP file`);
+}
+
 await mkdir(shots, { recursive: true });
-const browser = await chromium.launch({ executablePath, args: ['--no-sandbox'] });
+const browser = process.env.QA_CHROME_CDP
+  ? await chromium.connectOverCDP(process.env.QA_CHROME_CDP)
+  : await chromium.launch({ executablePath, args: ['--no-sandbox'] });
 
 function watch(page, label) {
   page.on('console', (msg) => { if (msg.type() === 'error') problems.push(`${label}: console ${msg.text()}`); });
@@ -80,10 +100,31 @@ async function verifySplit(page, label) {
   await page.getByRole('link', { name: /skip animation/i }).click();
   if (!await page.locator('#menu-preview').evaluate((el) => el === document.activeElement)) problems.push(`${label}: skip link did not focus the preview`);
 }
+async function verifyPhoto(image, id) {
+  await image.scrollIntoViewIfNeeded();
+  await image.evaluate((img) => img.decode());
+  const src = await image.evaluate((img) => {
+    const url = new URL(img.currentSrc);
+    return url.origin === location.origin && url.pathname === '/_next/image' ? url.searchParams.get('url') : null;
+  });
+  if (src !== photos[id].src) problems.push(`menu photos: unexpected decoded image source for ${id}: ${src}`);
+}
+
 await verifySplit(home, 'desktop');
 await home.close();
-for (const [url, shot] of [['/story', 'desktop-story.png'], ['/menu', 'desktop-menu.png'], ['/visit', 'desktop-visit.png'], ['/order', 'desktop-order.png']]) {
+const staticHome = await browser.newContext({ reducedMotion: 'reduce' });
+const featured = await visit(staticHome, 'home featured photos', '/');
+for (const id of ['242', '221', '261']) {
+  const { name } = catalog.find((dish) => dish.id === id);
+  await verifyPhoto(featured.getByRole('img', { name, exact: true }), id);
+}
+await staticHome.close();
+for (const [url, shot] of [['/story', 'desktop-story.png'], ['/menu', 'desktop-menu.png'], ['/visit', 'desktop-visit.png']]) {
   const page = await visit(desktop, `desktop ${url}`, url, { shot });
+  if (url === '/story') {
+    await page.getByRole('img', { name: 'Illustrated chef’s hat; no person is shown' }).waitFor();
+    await page.getByText('Chef portrait placeholder · No verified portrait available', { exact: true }).waitFor();
+  }
   await page.close();
 }
 
@@ -111,7 +152,11 @@ await count.filter({ hasText: /^54 dishes$/ }).waitFor();
 if (await search.inputValue() || !await search.evaluate((el) => el === document.activeElement) || await chips.getByRole('button', { name: 'All dishes' }).getAttribute('aria-pressed') !== 'true') problems.push('menu filters: reset did not clear state and restore search focus');
 await search.fill('  PAD THAI ');
 await count.filter({ hasText: /^1 dish$/ }).waitFor();
-await mmenu.getByRole('heading', { name: 'Pad Thai Noodles' }).waitFor();
+await verifyPhoto(mmenu.getByRole('img', { name: 'Pad Thai Noodles', exact: true }), '242');
+await search.fill('Lipton Sweet Tea');
+const tea = mmenu.getByRole('article').filter({ has: mmenu.getByRole('heading', { name: 'Lipton Sweet Tea', exact: true }) });
+await tea.getByText('Photo placeholder · No verified photo', { exact: true }).waitFor();
+if (await tea.locator('img').count()) problems.push('menu photos: placeholder card contains a photograph');
 await mmenu.close();
 
 // 3. Reduced motion and no JavaScript: all chapters in normal reading order.
@@ -185,7 +230,8 @@ if (!/^H2/.test(focused)) problems.push(`order flow: focus after submit is ${foc
 if (new URL(order.url()).pathname !== '/order' || await order.evaluate(() => JSON.parse(localStorage.getItem('siamese-basil-cart-v1')).length !== 0)) problems.push('order flow: confirmation did not survive clearing the cart');
 await order.screenshot({ path: path.join(shots, 'order-confirmation.png') });
 await order.close();
-await menu.getByRole('button', { name: /^Add Pad Thai Noodles$/i }).click();
+await menu.getByRole('button', { name: 'Close bag' }).click();
+await addButton.click();
 await menu.getByRole('button', { name: /add to bag/i }).click();
 await menu.getByRole('link', { name: 'Continue to checkout' }).click();
 await menu.getByRole('heading', { name: 'Pickup details' }).waitFor();

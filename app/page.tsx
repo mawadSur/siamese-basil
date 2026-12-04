@@ -1,14 +1,15 @@
 import Link from 'next/link';
 import { ArrowDown, ArrowRight, ArrowUpRight } from 'lucide-react';
 import { Knife } from '@/components/brand';
-import { FoodImage, type FoodImageName } from '@/components/food-image';
+import { FoodImage } from '@/components/food-image';
+import { DishPhoto } from '@/components/dish-photo';
 import { KnifeStory, SplitPanel } from '@/components/knife-story';
 import { SectionLabel, TextLink } from '@/components/site';
 import { Hours, OpenStatus } from '@/components/visit-details';
 import { byId, money } from '@/lib/catalog';
 import { restaurant } from '@/lib/restaurant';
 
-const featured: { id: string; image: FoodImageName }[] = [{id:'242',image:'padThai'},{id:'221',image:'curry'},{id:'261',image:'mango'}];
+const featured = ['242','221','261'];
 const preview = ['254','243','232','253'];
 
 export default function Home() {
@@ -25,7 +26,7 @@ export default function Home() {
     </SplitPanel>
     <SplitPanel index={2} labelledBy="signature-title">
       <div className="chapter-top"><div><SectionLabel number="02">Signature Dishes</SectionLabel><h2 id="signature-title">From the <em className="italic">menu.</em></h2></div><TextLink href="/menu">See the whole menu</TextLink></div>
-      <div className="signature-grid">{featured.map(({id,image}) => { const dish = byId(id); return dish && <article key={id} className="dish-card"><FoodImage name={image}/><div className="dish-copy"><h3>{dish.name}</h3><div className="dish-meta"><span>{dish.category}</span><strong>{money(dish.defaultPriceCents)}</strong></div></div></article>; })}</div>
+      <div className="signature-grid">{featured.map((id) => { const dish = byId(id); return dish && <article key={id} className="dish-card"><DishPhoto dish={dish} featured/><div className="dish-copy"><h3>{dish.name}</h3><div className="dish-meta"><span>{dish.category}</span><strong>{money(dish.defaultPriceCents)}</strong></div></div></article>; })}</div>
     </SplitPanel>
     <SplitPanel index={3} tone="deep" id="menu-preview" labelledBy="preview-title">
       <div className="preview"><div><SectionLabel number="03">Menu Preview</SectionLabel><h2 id="preview-title">What sounds <em className="italic">good?</em></h2><p className="lede">Start with spring rolls, find your favorite noodles, or explore the curries.</p><TextLink href="/menu">Browse the menu</TextLink></div><ul className="preview-list">{preview.map((id) => { const dish = byId(id); return dish && <li className="preview-row" key={id}><span>{dish.name}</span><span className="price">{money(dish.defaultPriceCents)}</span></li>; })}</ul></div>

@@ -20,9 +20,10 @@ it is a demonstration; the confirmation page says so and gives the phone
 number. Live Stripe keys are rejected by the server. See
 [CONTENT_TODO.md](CONTENT_TODO.md) §6 for what real ordering would need.
 
-Every image is an original illustration with a visible "Placeholder
-illustration" credit. None of them is a photograph of the restaurant, its
-food or its people. See [IMAGE_MANIFEST.md](IMAGE_MANIFEST.md).
+The menu shows verified photos from the restaurant’s official menu for 53
+of 54 entries. Lipton Sweet Tea, the chef portrait, and the homepage hero
+and prep illustrations are labeled placeholders. See
+[IMAGE_MANIFEST.md](IMAGE_MANIFEST.md) for sources and remaining shots.
 
 ## Running it
 
@@ -93,17 +94,16 @@ hours in `America/New_York`, so the picker cannot offer a closed time.
 
 ## Swapping in real photographs
 
-The five illustrations are in `public/images/placeholders/`. Export the
-replacement at the same aspect ratio and at least the dimensions listed in
-[IMAGE_MANIFEST.md](IMAGE_MANIFEST.md), then:
+For a menu item, place a correctly matched WebP in `public/images/menu/`
+then add or update its catalog ID in `data/menu-photos.json` with the
+source URL, local path, and intrinsic dimensions. The menu and homepage
+use the same mapping; leaving an ID out renders a labeled placeholder.
 
-1. Drop it in at the same filename for a no-code swap.
-2. Update the `alt` text in `components/food-image.tsx`.
-3. **Remove the placeholder credit only once the photo is real and the
-   owners have approved it** — the credit is what keeps the site honest.
-
-`IMAGE_MANIFEST.md` also lists nine shots that still need a photo session,
-including the chef portrait, the dining room and the exterior sign.
+For the homepage hero and prep images, follow the crop and dimensions in
+[IMAGE_MANIFEST.md](IMAGE_MANIFEST.md), then update the imports and alt text
+in `components/food-image.tsx`. The chef portrait is set separately in
+`app/story/page.tsx`. Remove a placeholder credit only when an approved
+photo is in place.
 
 ## Quality gates
 
@@ -114,17 +114,17 @@ node scripts/a11y.mjs     # needs a server on :3000
 ```
 
 `scripts/verify.mjs` and `scripts/a11y.mjs` are local QA drivers (they use
-the Playwright Chromium under `.local/`, which is gitignored — they are not
-part of the build). `verify.mjs` walks every page at desktop and mobile
-sizes, asserts the knife actually travels on scroll, asserts the
-reduced-motion fallback drops the pin and shows the static knives, runs the
-ordering flow end to end, and re-renders `public/og.png` from
-`scripts/og-card.html`. `a11y.mjs` runs axe-core over every page at both
-widths plus the cart drawer and item dialog.
+Playwright and axe-core installed under gitignored `.local/browser/`).
+Run them against `next start`. The browser pass checks the knife effect,
+no-JavaScript and reduced-motion fallbacks, menu filtering and photo
+coverage, and the test-only pickup flow. It also re-renders `public/og.png`
+from `scripts/og-card.html`. The axe-core pass covers the pages at both
+widths, the cart drawer, and the item dialog. If Chromium is already
+running with local remote debugging, set `QA_CHROME_CDP` to its local
+endpoint to reuse it instead of launching a new browser.
 
-Last measured: axe-core clean on all 12 surfaces; Lighthouse (mobile)
-performance 94–99, accessibility 100, best practices 100, SEO 100 on `/`,
-`/menu` and `/order`.
+The mobile Lighthouse gate for `/` is at least 90 for performance and
+100 each for accessibility, best practices, and SEO.
 
 ## Deploying
 
@@ -141,7 +141,7 @@ ordering path — before this is shown to customers.
 app/              routes, API, global CSS, sitemap and robots
 components/       knife story, cart, checkout, menu browser, shell
 lib/              catalog, restaurant facts, SEO; lib/server/ is server-only
-data/             menu.json, about.json, and the raw scrape
+data/             menu.json, menu-photos.json, about.json, and the raw scrape
 scripts/          scrape, QA drivers, Open Graph card source
 tests/            order validation, totals, pickup slots, Stripe guards
 ```

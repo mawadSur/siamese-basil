@@ -10,7 +10,7 @@ It publishes **no dish descriptions**, so the `description` field is empty
 on every item and the menu cards render the name and price alone.
 
 - **Needed:** one or two sentences per dish, from the kitchen.
-- **Where it lands:** `data/menu.json` → `items[].description`. The menu
+- **Where it lands:** `data/menu.json` → `[].description`. The menu
   cards, the search index and the item dialog already read the field and
   render it the moment it is filled; no code change is required.
 - **Priority:** highest. It is the largest single quality gap on the site.
@@ -43,12 +43,11 @@ County's confirmed combined rate for prepared food.
   so tax is shown only at the real checkout.
 - **Must be resolved before any real payment is enabled.**
 
-## 4. Photography — every image is a labeled illustration
+## 4. Photography — one menu item and the chef portrait lack a verified photo
 
-`IMAGE_MANIFEST.md` lists the original illustrations and the shots still needed. The Story page uses a labeled chef’s-hat illustration, not a portrait of a person. No eligible chef photograph was verified on the official site or its [declared Facebook profile](https://www.facebook.com/profile.php?id=100068359423733) (the profile’s posts were not publicly retrievable during research). No third-party family photo was used.
-
-- **Needed:** a photo shoot. Remove the placeholder credit only once a real,
-  approved photo is in place.
+- **Menu:** 53 of 54 entries use locally optimized photos from the restaurant’s official menu. **Lipton Sweet Tea** is the only menu placeholder: the source image is labeled “diet” and “lemon.” Supply a photo of the item actually served.
+- **Chef:** The Story page uses a labeled chef’s-hat illustration, not a portrait of a person. No eligible chef photograph was verified on the official site or its [declared Facebook profile](https://www.facebook.com/profile.php?id=100068359423733) (the profile’s posts were not publicly retrievable during research). No third-party family photo was used.
+- **Homepage:** The hero and prep still life remain labeled illustrations. See `IMAGE_MANIFEST.md` for provenance and the remaining shot list. Remove placeholder credits only after approved replacements are in place.
 
 ## 5. Story page — sources and owner review
 

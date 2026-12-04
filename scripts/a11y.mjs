@@ -23,7 +23,9 @@ async function audit(page, label) {
   return violations.length;
 }
 
-const browser = await chromium.launch({ executablePath, args: ['--no-sandbox'] });
+const browser = process.env.QA_CHROME_CDP
+  ? await chromium.connectOverCDP(process.env.QA_CHROME_CDP)
+  : await chromium.launch({ executablePath, args: ['--no-sandbox'] });
 const pages = ['/', '/story', '/menu', '/visit', '/order', '/order/confirmation'];
 const catalog = JSON.parse(await readFile(path.join(root, 'data/menu.json'), 'utf8'));
 const padThai = catalog.find((dish) => dish.id === '242');
