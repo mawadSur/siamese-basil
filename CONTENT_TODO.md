@@ -1,15 +1,6 @@
 # Content to confirm before launch
 
-Everything on the site today comes from two sources: the restaurant's own
-pages at <https://sb.thepos.online/> (scraped into `data/`) and the facts
-supplied in the brief. Nothing else was invented — no reviews, awards,
-press, testimonials, chef biography, origin story, ingredient sourcing, or
-dish descriptions.
-
-Where a fact was missing, the page says less rather than guessing. That is
-why there is no "PLACEHOLDER COPY — pending owner approval" marker in the
-codebase: no expanded narrative was written. The items below are the gaps
-that choice leaves, each one a decision for the owners.
+The restaurant’s own pages at <https://sb.thepos.online/> (scraped into `data/`) and the owner brief are the primary sources. The Story page also credits independent reporting where used. Where facts are missing or conflict, the site does not guess.
 
 ## 1. Menu descriptions — 54 of 54 items have none
 
@@ -54,34 +45,17 @@ County's confirmed combined rate for prepared food.
 
 ## 4. Photography — every image is a labeled illustration
 
-There are no photographs on the site. The five images in
-`public/images/placeholders/` are original illustrations I rendered
-locally, each carrying a visible "Placeholder illustration" credit. None of
-them depicts the real restaurant, the real kitchen, the real dishes, or any
-real person, and none is presented as doing so.
-
-`IMAGE_MANIFEST.md` lists all five, with the dimensions and composition
-each replacement photo should match, plus nine further shots that need an
-owner photo session — including the chef portrait, the dining room, and the
-exterior with the real sign.
+`IMAGE_MANIFEST.md` lists the original illustrations and the shots still needed. The Story page uses a labeled chef’s-hat illustration, not a portrait of a person. No eligible chef photograph was verified on the official site or its [declared Facebook profile](https://www.facebook.com/profile.php?id=100068359423733) (the profile’s posts were not publicly retrievable during research). No third-party family photo was used.
 
 - **Needed:** a photo shoot. Remove the placeholder credit only once a real,
   approved photo is in place.
 
-## 5. Story page — two entries, both sourced
+## 5. Story page — sources and owner review
 
-`/story` carries a two-entry timeline: the 1996 founding by Chatchai and
-Jirawan, and a present-day entry that is explicitly attributed ("The
-restaurant's About page describes its focus on authentic Thai food and
-hospitality") rather than asserted in the restaurant's own voice.
-
-Nothing is known beyond that. The following would each need the owners to
-tell it, and none of it may be written without them:
-
-- What the family cooked first, and what the restaurant was like in 1996.
-- Who runs the kitchen today, and the second generation's role.
-- Where recipes or ingredients come from.
-- Any milestone between 1996 and now.
+- [Official About page](https://sb.thepos.online/about-us): credits Chatchai and Jirawan with founding Siamese Basil in fall 1996 and describes its focus on Thai food and hospitality.
+- [Sophia Qureshi, 285 South (2022)](https://285south.substack.com/p/we-wouldnt-be-who-we-are-without-22-02-24): reports that the owners’ daughter described their mother as the restaurant’s cook, that their mother previously cooked at a Thai restaurant in Jacksonville, and that a May 6, 2021 plaza fire was followed by a late October takeout reopening. The [family’s fundraiser](https://www.gofundme.com/f/help-siamese-basil-recover-from-fire) corroborates the fire date. Neither source supplied an eligible official chef portrait.
+- The article mentions an earlier sale discussion and gives differing tenure estimates. Those details are not published as an opening date or acquisition timeline; the site attributes fall 1996 to the official About page.
+- **Please review the expanded timeline** (marked `PLACEHOLDER COPY — pending owner approval` in code and in development). Confirm the founders’ surnames, exact opening/acquisition timeline, the current chef’s name and role, current ownership and kitchen roles, and any training, Thai hometown/region or other milestones the family wants to share. Supply an officially published or owner-approved chef portrait.
 
 ## 6. Ordering — no orders reach the restaurant
 

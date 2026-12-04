@@ -18,6 +18,8 @@ Filesystem directory: `public/images/placeholders/`. Public URL prefix: `/images
 
 **Swapping to real photos:** Export at the same ratio and at least the listed dimensions. The delivered images can be replaced by filename for a drop-in swap; update the alt text and remove the placeholder credit only after the real photo is approved. The illustrated dish details are not a source of menu or ingredient facts.
 
+The Story page uses `public/images/placeholders/chef-portrait.svg` (640 × 800), an original chef’s-hat illustration with a visible portrait-placeholder caption. It does not depict a person. See `CONTENT_TODO.md` for the official sources checked and outstanding owner review.
+
 ## Owner photography still needed
 
 These are proposed filenames for the future photo shoot, not files in this delivery. Don’t reference them from the app until they exist.
