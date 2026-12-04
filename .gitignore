@@ -9,3 +9,6 @@ next-env.d.ts
 .claude-flow/
 .swarm/
 .vercel/
+# Chrome throwaway profiles: under WSL, chrome-launcher resolves the Windows TMP
+# path and writes them into the project folder as one long backslashed name.
+C:*

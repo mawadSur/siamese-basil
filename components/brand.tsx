@@ -6,7 +6,7 @@ export function BasilMark({ className }: { className?: string }) {
 }
 
 export function Brand() {
-  return <Link className="brand" href="/" aria-label="Siamese Basil home"><BasilMark/><span>Siamese Basil<small>THAI RESTAURANT</small></span></Link>;
+  return <Link className="brand" href="/" aria-label="Siamese Basil Thai Restaurant, home"><BasilMark/><span>Siamese Basil{' '}<small>THAI RESTAURANT</small></span></Link>;
 }
 
 export function Knife({ className, divider = false }: { className?: string; divider?: boolean }) {
