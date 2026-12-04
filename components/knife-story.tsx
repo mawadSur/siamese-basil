@@ -26,7 +26,7 @@ function Fruit({ index }: { index: number }) {
 export function SplitPanel({ index, last = false, tone = 'ink', id, labelledBy, children }: {
   index: number; last?: boolean; tone?: 'ink' | 'deep' | 'glow'; id?: string; labelledBy?: string; children: React.ReactNode;
 }) {
-  return <section className="split-panel" data-panel={index} data-tone={tone} id={id} tabIndex={id ? -1 : undefined} aria-labelledby={labelledBy} style={{ zIndex: 40 - index }}>
+  return <section className="split-panel" data-panel={index} data-tone={tone} id={id} tabIndex={id ? -1 : undefined} aria-labelledby={labelledBy} style={{ zIndex: 40 - index, '--chapter-index': index } as React.CSSProperties}>
     <div className="panel-face" data-face="top"><div className="panel-body container-wide">{children}</div></div>
     {!last && <div className="panel-divider container-wide" aria-hidden="true">
       <span className="cut-rule"/>
@@ -159,8 +159,10 @@ export function KnifeStory({ children }: { children: React.ReactNode }) {
         panels.forEach((panel, i) => {
           panel.toggleAttribute('data-past', i < index);
           panel.toggleAttribute('data-cutting', i === index && splitting);
+          panel.toggleAttribute('data-visible', i === index || (splitting && i === index + 1));
         });
       };
+      renderChapter();
       tl.eventCallback('onUpdate', renderChapter);
       const trigger = ScrollTrigger.create({
         trigger: stack, start: 'top top', end: () => `+=${seg * cutting.length}`,
@@ -211,7 +213,7 @@ export function KnifeStory({ children }: { children: React.ReactNode }) {
         ctx.revert();
         ghosts.forEach((ghost) => ghost.remove());
         fronts.forEach((face) => face.style.removeProperty('--cut-path'));
-        panels.forEach((panel) => { delete panel.dataset.past; delete panel.dataset.cutting; });
+        panels.forEach((panel) => { delete panel.dataset.past; delete panel.dataset.cutting; delete panel.dataset.visible; });
         stack.style.height = '';
         delete wrap.dataset.split;
       };

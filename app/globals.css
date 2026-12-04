@@ -1,6 +1,6 @@
 @import 'tailwindcss';
 
-:root{color-scheme:dark;--ink:#171713;--deep:#11120f;--panel:#202019;--text:#f3ebdc;--muted:#b8af9e;--gold:#e4bd7b;--green:#b3bd86;--red:#e58a72;--line:#403b30;--display:'Fraunces Variable',Georgia,serif;--sans:'DM Sans Variable',system-ui,sans-serif}
+:root{color-scheme:dark;--ink:#171713;--deep:#11120f;--panel:#202019;--text:#f3ebdc;--muted:#b8af9e;--gold:#e4bd7b;--green:#b3bd86;--red:#e58a72;--line:#403b30;--display:var(--font-fraunces),Georgia,serif;--sans:var(--font-dm),system-ui,sans-serif}
 @theme inline{--color-ink:var(--ink);--color-gold:var(--gold);--font-sans:var(--sans);--font-serif:var(--display)}
 body{margin:0;background:var(--ink);color:var(--text);font:400 16px/1.6 var(--sans)}
 *{box-sizing:border-box}::selection{color:var(--deep);background:var(--gold)}
@@ -35,11 +35,13 @@ h1{font-size:clamp(3.65rem,8vw,8rem)}h2{font-size:clamp(2.8rem,5.5vw,6rem)}h3{fo
 .cut-layer,.cut-fx,[data-face='bottom']{display:none}
 .knife-story[data-split='on'] .split-panel:not([data-past]) .cut-fx{display:block}
 .knife-story[data-split='on'] .split-rail{position:sticky;top:0;height:100svh;overflow:clip}
-.knife-story[data-split='on'] .split-panel{position:absolute;inset:0;pointer-events:none}
-.knife-story[data-split='on'] .panel-face{position:absolute;inset:0;clip-path:var(--cut-path,none)}
+/* Keep the original layout boxes; composite later panels into the sticky
+   viewport without relocating their layout boxes on hydration. */
+.knife-story[data-split='on'] .split-panel{transform:translateY(calc(var(--chapter-index) * -100svh));pointer-events:none}
+.knife-story[data-split='on'] [data-face='bottom']{position:absolute;inset:0}
 .knife-story[data-split='on'] [data-face='top']{pointer-events:auto}
-.knife-story[data-split='on'] .split-panel[data-past]{opacity:0}
-.knife-story[data-split='on'] .split-panel[data-past] [data-face='top']{pointer-events:none}
+.knife-story[data-split='on'] .split-panel:not([data-visible]){opacity:0}
+.knife-story[data-split='on'] .split-panel:not([data-visible]) [data-face='top']{pointer-events:none}
 .knife-story[data-split='on'] [data-cutting] [data-face='bottom']{display:grid}
 .knife-story[data-split='on'] [data-cutting] .panel-face{clip-path:var(--cut-path);will-change:transform}
 .knife-story[data-split='on'] .split-panel:not([data-cutting]) .panel-face{clip-path:none}
