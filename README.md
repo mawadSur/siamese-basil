@@ -21,9 +21,10 @@ number. Live Stripe keys are rejected by the server. See
 [CONTENT_TODO.md](CONTENT_TODO.md) §6 for what real ordering would need.
 
 The menu shows verified photos from the restaurant’s official menu for 53
-of 54 entries. Lipton Sweet Tea, the chef portrait, and the homepage hero
-and prep illustrations are labeled placeholders. See
-[IMAGE_MANIFEST.md](IMAGE_MANIFEST.md) for sources and remaining shots.
+of 54 entries. The Story page uses Chatchai’s portrait from the official
+homepage. Lipton Sweet Tea and the homepage hero and prep illustrations
+remain labeled placeholders. See [IMAGE_MANIFEST.md](IMAGE_MANIFEST.md)
+for sources and remaining shots.
 
 ## Running it
 

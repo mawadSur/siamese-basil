@@ -8,6 +8,10 @@ The source URLs are the product-specific images on the [restaurant’s official 
 
 **Only placeholder: Lipton Sweet Tea** (200). The [official product listing](https://sb.thepos.online/shop/lipton-sweet-tea-200) and detail image show a jar marked “diet” and “lemon”; that does not verify the item as listed. The card instead shows a decorative plate and the visible caption **Photo placeholder · No verified photo**.
 
+## Story photography
+
+`public/images/story/chatchai.webp` (512 × 640) is cropped from the [official homepage’s “Our Chef” image](https://sb.thepos.online/web/image/383-6bfef069/Screenshot_114.png), a 1903 × 674 PNG that labels the subject “Chatchai” and “Master Chef.” The crop removes the embedded copy and preserves the portrait at its original resolution. The Story page credits Siamese Basil and identifies Chatchai as a co-founder, as documented on the [official About page](https://sb.thepos.online/about-us). The image does not verify a current kitchen role.
+
 ## Active original illustrations
 
 These are not photographs of the restaurant, its food, or its staff. The hero and prep illustrations show the visible credit **Placeholder illustration**.
@@ -16,11 +20,10 @@ These are not photographs of the restaurant, its food, or its staff. The hero an
 | --- | ---: | --- |
 | `hero.webp` | 1440 × 1080 | Overhead charcoal slate with cut lime at lower left, red chilies along the right and lower edges, and Thai basil at lower right. Light from the upper left. Keep the middle and upper center quiet for the separate knife SVG. |
 | `story.webp` | 1120 × 840 | Overhead prep still life with lemongrass, shallots, lime, herbs, and a mortar. Use a comparable prep view from the real kitchen. |
-| `chef-portrait.svg` | 640 × 800 | Chef’s-hat illustration, not a person. The `/story` caption identifies it as a portrait placeholder. See `CONTENT_TODO.md` for the sources checked. |
 
 **Hero crop:** Preserve 4:3 so the edge ingredients and overlay remain aligned. At the native crop, the quiet overlay area is roughly **30–72% across, 25–62% down**, measured from the top-left. Keep the knife and copy separate from the photo.
 
-The older `pad-thai.webp`, `green-curry.webp`, and `mango-rice.webp` illustrations remain in the placeholder directory but are no longer rendered. They are not a source of ingredient or menu facts.
+The older `pad-thai.webp`, `green-curry.webp`, `mango-rice.webp`, and `chef-portrait.svg` illustrations remain in the placeholder directory but are no longer rendered. They are not a source of facts about the menu or staff.
 
 ## Owner photography still needed
 

@@ -43,18 +43,18 @@ County's confirmed combined rate for prepared food.
   so tax is shown only at the real checkout.
 - **Must be resolved before any real payment is enabled.**
 
-## 4. Photography — one menu item and the chef portrait lack a verified photo
+## 4. Photography — one menu item and two homepage illustrations remain
 
 - **Menu:** 53 of 54 entries use locally optimized photos from the restaurant’s official menu. **Lipton Sweet Tea** is the only menu placeholder: the source image is labeled “diet” and “lemon.” Supply a photo of the item actually served.
-- **Chef:** The Story page uses a labeled chef’s-hat illustration, not a portrait of a person. No eligible chef photograph was verified on the official site or its [declared Facebook profile](https://www.facebook.com/profile.php?id=100068359423733) (the profile’s posts were not publicly retrievable during research). No third-party family photo was used.
+- **Chef:** The Story page uses a portrait cropped from the [official homepage’s “Our Chef” image](https://sb.thepos.online/web/image/383-6bfef069/Screenshot_114.png), which labels the subject “Chatchai” and “Master Chef.” The Story caption credits Siamese Basil and identifies Chatchai as a co-founder, without asserting a current kitchen role.
 - **Homepage:** The hero and prep still life remain labeled illustrations. See `IMAGE_MANIFEST.md` for provenance and the remaining shot list. Remove placeholder credits only after approved replacements are in place.
 
 ## 5. Story page — sources and owner review
 
 - [Official About page](https://sb.thepos.online/about-us): credits Chatchai and Jirawan with founding Siamese Basil in fall 1996 and describes its focus on Thai food and hospitality.
-- [Sophia Qureshi, 285 South (2022)](https://285south.substack.com/p/we-wouldnt-be-who-we-are-without-22-02-24): reports that the owners’ daughter described their mother as the restaurant’s cook, that their mother previously cooked at a Thai restaurant in Jacksonville, and that a May 6, 2021 plaza fire was followed by a late October takeout reopening. The [family’s fundraiser](https://www.gofundme.com/f/help-siamese-basil-recover-from-fire) corroborates the fire date. Neither source supplied an eligible official chef portrait.
+- [Sophia Qureshi, 285 South (2022)](https://285south.substack.com/p/we-wouldnt-be-who-we-are-without-22-02-24): reports that the owners’ daughter described their mother as the restaurant’s cook, that their mother previously cooked at a Thai restaurant in Jacksonville, and that a May 6, 2021 plaza fire was followed by a late October takeout reopening. The [family’s fundraiser](https://www.gofundme.com/f/help-siamese-basil-recover-from-fire) corroborates the fire date.
 - The article mentions an earlier sale discussion and gives differing tenure estimates. Those details are not published as an opening date or acquisition timeline; the site attributes fall 1996 to the official About page.
-- **Please review the expanded timeline** (marked `PLACEHOLDER COPY — pending owner approval` in code and in development). Confirm the founders’ surnames, exact opening/acquisition timeline, the current chef’s name and role, current ownership and kitchen roles, and any training, Thai hometown/region or other milestones the family wants to share. Supply an officially published or owner-approved chef portrait.
+- **Please review the expanded timeline** (marked `PLACEHOLDER COPY — pending owner approval` in code and in development). Confirm the founders’ surnames, exact opening/acquisition timeline, the current chef’s name and role, current ownership and kitchen roles, and any training, Thai hometown/region or other milestones the family wants to share.
 
 ## 6. Ordering — no orders reach the restaurant
 

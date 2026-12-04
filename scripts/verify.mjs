@@ -100,14 +100,20 @@ async function verifySplit(page, label) {
   await page.getByRole('link', { name: /skip animation/i }).click();
   if (!await page.locator('#menu-preview').evaluate((el) => el === document.activeElement)) problems.push(`${label}: skip link did not focus the preview`);
 }
-async function verifyPhoto(image, id) {
+async function verifyLocalPhoto(image, expectedSrc, label) {
   await image.scrollIntoViewIfNeeded();
   await image.evaluate((img) => img.decode());
   const src = await image.evaluate((img) => {
     const url = new URL(img.currentSrc);
     return url.origin === location.origin && url.pathname === '/_next/image' ? url.searchParams.get('url') : null;
   });
-  if (src !== photos[id].src) problems.push(`menu photos: unexpected decoded image source for ${id}: ${src}`);
+  if (src !== expectedSrc) problems.push(`${label}: unexpected decoded image source: ${src}`);
+}
+
+async function verifyChefPortrait(page, label) {
+  const portrait = page.getByRole('img', { name: 'Chatchai in a white chef’s uniform and hat, with arms folded', exact: true });
+  await verifyLocalPhoto(portrait, '/images/story/chatchai.webp', label);
+  await page.getByText('Chatchai, co-founder · Photo: Siamese Basil', { exact: true }).waitFor();
 }
 
 await verifySplit(home, 'desktop');
@@ -116,15 +122,16 @@ const staticHome = await browser.newContext({ reducedMotion: 'reduce' });
 const featured = await visit(staticHome, 'home featured photos', '/');
 for (const id of ['242', '221', '261']) {
   const { name } = catalog.find((dish) => dish.id === id);
-  await verifyPhoto(featured.getByRole('img', { name, exact: true }), id);
+  await verifyLocalPhoto(featured.getByRole('img', { name, exact: true }), photos[id].src, `home photo ${id}`);
 }
 await staticHome.close();
-for (const [url, shot] of [['/story', 'desktop-story.png'], ['/menu', 'desktop-menu.png'], ['/visit', 'desktop-visit.png']]) {
+const story = await visit(desktop, 'desktop /story', '/story');
+await verifyChefPortrait(story, 'desktop /story');
+await story.evaluate(() => window.scrollTo(0, 0));
+await story.screenshot({ path: path.join(shots, 'desktop-story.png') });
+await story.close();
+for (const [url, shot] of [['/menu', 'desktop-menu.png'], ['/visit', 'desktop-visit.png']]) {
   const page = await visit(desktop, `desktop ${url}`, url, { shot });
-  if (url === '/story') {
-    await page.getByRole('img', { name: 'Illustrated chef’s hat; no person is shown' }).waitFor();
-    await page.getByText('Chef portrait placeholder · No verified portrait available', { exact: true }).waitFor();
-  }
   await page.close();
 }
 
@@ -135,6 +142,11 @@ const overflow = await mhome.evaluate(() => document.documentElement.scrollWidth
 if (overflow > 1) problems.push(`mobile /: horizontal overflow of ${overflow}px`);
 await verifySplit(mhome, 'mobile');
 await mhome.close();
+const mstory = await visit(mobile, 'mobile /story', '/story');
+await verifyChefPortrait(mstory, 'mobile /story');
+if (await mstory.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1)) problems.push('mobile /story: horizontal overflow');
+await mstory.locator('.chef-portrait').screenshot({ path: path.join(shots, 'mobile-story-portrait.png') });
+await mstory.close();
 const mmenu = await visit(mobile, 'mobile /menu', '/menu', { shot: 'mobile-menu.png' });
 const count = mmenu.getByRole('status').filter({ hasText: /dish/ });
 await count.filter({ hasText: /^54 dishes$/ }).waitFor();
@@ -152,7 +164,7 @@ await count.filter({ hasText: /^54 dishes$/ }).waitFor();
 if (await search.inputValue() || !await search.evaluate((el) => el === document.activeElement) || await chips.getByRole('button', { name: 'All dishes' }).getAttribute('aria-pressed') !== 'true') problems.push('menu filters: reset did not clear state and restore search focus');
 await search.fill('  PAD THAI ');
 await count.filter({ hasText: /^1 dish$/ }).waitFor();
-await verifyPhoto(mmenu.getByRole('img', { name: 'Pad Thai Noodles', exact: true }), '242');
+await verifyLocalPhoto(mmenu.getByRole('img', { name: 'Pad Thai Noodles', exact: true }), photos['242'].src, 'menu photo 242');
 await search.fill('Lipton Sweet Tea');
 const tea = mmenu.getByRole('article').filter({ has: mmenu.getByRole('heading', { name: 'Lipton Sweet Tea', exact: true }) });
 await tea.getByText('Photo placeholder · No verified photo', { exact: true }).waitFor();

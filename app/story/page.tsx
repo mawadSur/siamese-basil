@@ -25,8 +25,8 @@ export default function Story() {
         <TextLink href="/visit">Plan your visit</TextLink>
       </div>
       <figure className="food-figure chef-portrait">
-        <Image src="/images/placeholders/chef-portrait.svg" width={640} height={800} sizes="(max-width: 440px) calc(100vw - 32px), (max-width: 760px) 408px, 40vw" alt="Illustrated chef’s hat; no person is shown" unoptimized/>
-        <figcaption>Chef portrait placeholder · No verified portrait available</figcaption>
+        <Image src="/images/story/chatchai.webp" width={512} height={640} sizes="(max-width: 440px) calc(100vw - 32px), 408px" alt="Chatchai in a white chef’s uniform and hat, with arms folded"/>
+        <figcaption>Chatchai, co-founder · Photo: Siamese Basil</figcaption>
       </figure>
     </section>
   </>;
