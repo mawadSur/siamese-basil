@@ -95,6 +95,23 @@ if (overflow > 1) problems.push(`mobile /: horizontal overflow of ${overflow}px`
 await verifySplit(mhome, 'mobile');
 await mhome.close();
 const mmenu = await visit(mobile, 'mobile /menu', '/menu', { shot: 'mobile-menu.png' });
+const count = mmenu.getByRole('status').filter({ hasText: /dish/ });
+await count.filter({ hasText: /^54 dishes$/ }).waitFor();
+const chips = mmenu.getByRole('group', { name: 'Menu categories' });
+const vegetarian = chips.getByRole('button', { name: 'Vegetarian', exact: true });
+await vegetarian.focus();
+await vegetarian.press('Space');
+await count.filter({ hasText: /^1 dish$/ }).waitFor();
+if (await vegetarian.getAttribute('aria-pressed') !== 'true') problems.push('menu filters: keyboard selection did not update pressed state');
+const search = mmenu.getByRole('searchbox', { name: 'Search dishes' });
+await search.fill('  PAD THAI ');
+await count.filter({ hasText: /^0 dishes$/ }).waitFor();
+await mmenu.getByRole('button', { name: 'Clear filters' }).press('Enter');
+await count.filter({ hasText: /^54 dishes$/ }).waitFor();
+if (await search.inputValue() || !await search.evaluate((el) => el === document.activeElement) || await chips.getByRole('button', { name: 'All dishes' }).getAttribute('aria-pressed') !== 'true') problems.push('menu filters: reset did not clear state and restore search focus');
+await search.fill('  PAD THAI ');
+await count.filter({ hasText: /^1 dish$/ }).waitFor();
+await mmenu.getByRole('heading', { name: 'Pad Thai Noodles' }).waitFor();
 await mmenu.close();
 
 // 3. Reduced motion and no JavaScript: all chapters in normal reading order.

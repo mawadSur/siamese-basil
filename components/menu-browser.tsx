@@ -6,18 +6,31 @@ import { categories, defaultOptions, inCategory, menu, money, resolveOptions, ty
 import { useCart } from './cart';
 
 const spiceLevels = [...new Set(menu.flatMap((item) => item.spiceLevels ?? []))];
+const searchText = new Map(menu.map((item) => [item.id, [item.name, item.description, item.category, ...(item.categories ?? [])].filter(Boolean).join(' ').toLowerCase()]));
+
 export function MenuBrowser() {
   const [query,setQuery] = useState('');
+  const [searchTerm,setSearchTerm] = useState('');
+  const searchInput = useRef<HTMLInputElement>(null);
+  const normalized = query.trim().toLowerCase();
+  useEffect(() => {
+    const timer = window.setTimeout(() => setSearchTerm(normalized), 250);
+    return () => window.clearTimeout(timer);
+  }, [normalized]);
   const [category,setCategory] = useState('');
   const [spice,setSpice] = useState('');
   const [vegetarian,setVegetarian] = useState(false);
   const [selected,setSelected] = useState<MenuItem | null>(null);
-  const visible = menu.filter((item) => (!category || inCategory(item,category)) && (!spice || item.spiceLevels?.includes(spice)) && (!vegetarian || item.vegetarian) && `${item.name} ${item.description ?? ''} ${item.category}`.toLowerCase().includes(query.trim().toLowerCase()));
+  const visible = menu.filter((item) => (!category || inCategory(item,category)) && (!spice || item.spiceLevels?.includes(spice)) && (!vegetarian || item.vegetarian) && searchText.get(item.id)?.includes(searchTerm));
+  function clearFilters() {
+    setQuery(''); setSearchTerm(''); setCategory(''); setSpice(''); setVegetarian(false);
+    searchInput.current?.focus();
+  }
   const groups = category ? [category] : [...new Set(visible.map((item) => item.category))];
-  return <section className="menu-browser container-wide" aria-label="Browse the menu"><div className="menu-controls"><label><span>Search dishes</span><span className="search-field"><Search size={18}/><input type="search" placeholder="Try Pad Thai or curry" value={query} onChange={(e) => setQuery(e.target.value)}/></span></label><label><span>Spice option</span><select value={spice} onChange={(e) => setSpice(e.target.value)}><option value="">Any spice level</option>{spiceLevels.map((level) => <option key={level}>{level}</option>)}</select></label><label className="checkbox-label"><input type="checkbox" checked={vegetarian} onChange={(e) => setVegetarian(e.target.checked)}/> Listed vegetarian only</label></div>
-  <nav className="menu-categories" aria-label="Menu categories">{['',...categories].map((name) => <button type="button" key={name} aria-pressed={category===name} onClick={() => setCategory(name)}>{name || 'All dishes'}</button>)}</nav>
-  <p className="result-count" aria-live="polite">{visible.length} {visible.length === 1 ? 'dish' : 'dishes'}</p>
-  {visible.length ? groups.map((group) => <section key={group} className="menu-group" aria-label={group}><h2>{group}</h2><div className="menu-grid">{visible.filter((item) => category || item.category === group).map((item) => <article className="menu-card" key={item.id}><div><h3>{item.name}</h3>{item.description && <p>{item.description}</p>}<p className="menu-tags">{item.vegetarian && <span><Leaf size={14}/> Vegetarian</span>}{item.spiceLevels && <span>Choose spice level</span>}</p></div><div className="menu-card-bottom"><strong className="price">{item.options.some((g) => g.values.some((v) => v.extraCents !== 0)) ? 'From ' : ''}{money(item.priceCents + item.options.reduce((sum,g) => sum + Math.min(...g.values.map((v) => v.extraCents)),0))}</strong><button type="button" className="button button-secondary" aria-label={`Add ${item.name}`} onClick={() => setSelected(item)}><Plus size={16}/> Add</button></div></article>)}</div></section>) : <div className="empty-state"><h2>No dishes found.</h2><p>Try another search or clear the filters.</p><button type="button" className="button button-secondary" onClick={() => {setQuery('');setCategory('');setSpice('');setVegetarian(false);}}>Clear filters</button></div>}
+  return <section className="menu-browser container-wide" aria-label="Browse the menu"><div className="menu-controls"><label><span>Search dishes</span><span className="search-field"><Search size={18} aria-hidden="true"/><input ref={searchInput} type="search" placeholder="Try Pad Thai or curry" value={query} onChange={(e) => setQuery(e.target.value)}/></span></label><label><span>Spice option</span><select value={spice} onChange={(e) => setSpice(e.target.value)}><option value="">Any spice level</option>{spiceLevels.map((level) => <option key={level}>{level}</option>)}</select></label><label className="checkbox-label"><input type="checkbox" checked={vegetarian} onChange={(e) => setVegetarian(e.target.checked)}/> Listed vegetarian only</label></div>
+  <div className="menu-categories" role="group" aria-label="Menu categories">{['',...categories].map((name) => <button type="button" key={name} aria-pressed={category===name} onClick={() => setCategory(name)}>{name || 'All dishes'}</button>)}</div>
+  <p className="result-count" role="status" aria-live="polite" aria-atomic="true">{visible.length} {visible.length === 1 ? 'dish' : 'dishes'}</p>
+  {visible.length ? groups.map((group) => <section key={group} className="menu-group" aria-label={group}><h2>{group}</h2><div className="menu-grid">{visible.filter((item) => category || item.category === group).map((item) => <article className="menu-card" key={item.id}><div><h3>{item.name}</h3>{item.description && <p>{item.description}</p>}<p className="menu-tags">{item.vegetarian && <span><Leaf size={14}/> Vegetarian</span>}{item.spiceLevels && <span>Choose spice level</span>}</p></div><div className="menu-card-bottom"><strong className="price">{item.options.some((g) => g.values.some((v) => v.extraCents !== 0)) ? 'From ' : ''}{money(item.priceCents + item.options.reduce((sum,g) => sum + Math.min(...g.values.map((v) => v.extraCents)),0))}</strong><button type="button" className="button button-secondary" aria-label={`Add ${item.name}`} onClick={() => setSelected(item)}><Plus size={16}/> Add</button></div></article>)}</div></section>) : <div className="empty-state"><h2>No dishes found.</h2><p>Try another search or clear the filters.</p><button type="button" className="button button-secondary" onClick={clearFilters}>Clear filters</button></div>}
   {selected && <ItemDialog key={selected.id} item={selected} spice={spice} dismiss={() => setSelected(null)}/>}</section>;
 }
 function ItemDialog({ item, spice, dismiss }: { item: MenuItem; spice: string; dismiss: () => void }) {
